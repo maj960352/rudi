@@ -405,7 +405,7 @@ body.home #disp,body.home #tr,body.pg #disp,body.pg #tr{display:none}
 <div class=row style="flex-wrap:wrap"><button id=bkx type=button>匯出備份</button><button id=bki type=button>匯入備份</button><input type=file id=bkf accept="application/json,.json" hidden></div>
 <p class=d id=bkm style="font-size:13px"></p>
 <p class=d style="font-size:13px">快捷鍵：空白 播放／暫停、← → 微調 BPM、↑ ↓ ±5、M 打點開關、T Tap、F 全螢幕、, . 上一組／下一組轉位。切到背景時手機可能暫停聲音，回到畫面會自動恢復。</p>
-<p class=d id=appv style="font-size:12px">RUDI. 版本 v169</p>
+<p class=d id=appv style="font-size:12px">RUDI. 版本 v171</p>
 </section>
 
 <section class=panel data-p=1 hidden>
@@ -498,9 +498,9 @@ function load(j){if(!j)return;S=Object.assign(clone(D),j.S||{});X=Object.assign(
 const STD=[4,3,2,1.5,1,.75,.5,.375,.25,.125],FAC=[1,1.5,1.25,1.75];
 function val(d){for(const f of FAC){const n=d*f;for(const s of STD)if(Math.abs(n-s)<1e-6)return{n:s,f}}return null}
 function tok(src){const out=[];for(const t of String(src).trim().split(/\s+/)){if(!t)continue;if(t==='|'){out.push({br:1});continue}if(t==='RS'||t==='RE'||t==='V1'||t==='V2'){out.push({fl:t});continue}
- const m=/^([fdz]?)([rlkhxRLKHX]|-)(?::(\d{1,3}))?([+*_^=%!~$]*)$/.exec(t);if(!m)return null;
+ const m=/^([fdz]?)([rlkhxRLKHX]|-)(?::(\d{1,3}))?([+*_^=%!~$]*)(?:&(\d{1,3}))?$/.exec(t);if(!m)return null;
  const rest=m[2]=='-',u=m[3]?+m[3]:1;if(u<1)return null;
- out.push({g:rest?'':m[1],c:rest?'-':m[2].toUpperCase(),a:!rest&&m[2]===m[2].toUpperCase(),u,rest,kk:m[4].includes('+'),hh:m[4].includes('*'),kr:m[4].includes('_'),ff:m[4].includes('!'),ft:m[4].includes('~'),cr:m[4].includes('$'),tm:m[4].includes('^')?1:m[4].includes('=')?2:m[4].includes('%')?3:0})}return out}
+ out.push({g:rest?'':m[1],c:rest?'-':m[2].toUpperCase(),a:!rest&&m[2]===m[2].toUpperCase(),u,rest,xm:+m[5]||0,kk:m[4].includes('+'),hh:m[4].includes('*'),kr:m[4].includes('_'),ff:m[4].includes('!'),ft:m[4].includes('~'),cr:m[4].includes('$'),tm:m[4].includes('^')?1:m[4].includes('=')?2:m[4].includes('%')?3:0})}return out}
 function build(src,g,bp){const t=tok(src);if(!t||!t.length)return null;
  const bpb=bp||4,B=bpb*g,ev=[];let pos=0;
  const rest=n=>{ev.push({c:'-',rest:true,g:'',a:false,u:n,p:pos,bar:Math.floor(pos/B)});pos+=n};
@@ -512,7 +512,7 @@ function build(src,g,bp){const t=tok(src);if(!t||!t.length)return null;
   if(!e.rest&&!val(e.u/g))return null;
   let u=e.u;
   while(u>0){const room=B-pos%B;
-   if(u<=room){ev.push({c:e.c,a:e.a,g:e.g,rest:e.rest,kk:e.kk,hh:e.hh,kr:e.kr,tm:e.tm,ff:e.ff,ft:e.ft,cr:e.cr,u,p:pos,bar:Math.floor(pos/B)});pos+=u;u=0}
+   if(u<=room){ev.push({c:e.c,a:e.a,g:e.g,rest:e.rest,xm:e.xm,kk:e.kk,hh:e.hh,kr:e.kr,tm:e.tm,ff:e.ff,ft:e.ft,cr:e.cr,u,p:pos,bar:Math.floor(pos/B)});pos+=u;u=0}
    else if(e.rest){rest(room);u-=room}
    else return null}}
  if(pos%B)rest(B-pos%B);
@@ -729,11 +729,12 @@ function drawItem(it){const e=it.e,x=it.x,n=it.v.n,dotted=[3,1.5,.75,.375].inclu
  if(it.rest)return `<g class="n Z" data-i="${e.i}">${e.kk?`<g transform="translate(0 -16)">${restG(x,n)}</g>`:restG(x,n)}${KK}${dotted?`<circle class="hd" cx="${x+8}" cy="15" r="1.7"/>`:''}${e.ff?`<text x="${x-6}" y="-12" style="font:italic 600 13px Georgia,serif;fill:#e0b04f">Free Fill</text>`:''}</g>`;
  const c=e.c,y=c=='K'?28:c=='H'?36:c=='X'?(e.cr?-8:-4):e.tm?[0,4,8,20][e.tm]:12,hollow=n>=2,sx=x+4.6;
  let s=`<g class="n ${c}" data-i="${e.i}"><circle class="halo" cx="${x}" cy="${y}" r="12"/>`;
- if(e.cr)s+=`<path class="st" style="stroke-width:1.4" d="M${x-8} -8H${x+8}"/>`;if(c=='H'||c=='X')s+=`<path class="st" style="stroke-width:1.9" d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}"/>`;
+ if(e.cr)s+=`<path class="st" style="stroke-width:1.4" d="M${x-8} -8H${x+8}"/>`;if(e.cr&&c!='X'&&c!='H'&&c!='K')s+=`<path class="st" style="stroke-width:1.9" d="M${x-4} -12L${x+4} -4M${x+4} -12L${x-4} -4"/>`;if(c=='H'||c=='X')s+=`<path class="st" style="stroke-width:1.9" d="M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}"/>`;
  else s+=`<ellipse class="${hollow?'hl':'hd'}" cx="${x}" cy="${y}" rx="5" ry="3.7" transform="rotate(-18 ${x} ${y})"/>`;
- if(n<4)s+=c=='X'?`<path class="st" d="M${sx} ${y}V${YB-6}"/>`:(c=='K'||c=='H')&&n>=1?`<path class="st" d="M${x-4.6} ${y}V${y+28}"/>`:`<path class="st" d="M${sx} ${y}V${e.hh?YB-6:YB}"/>`;
+ if(n<4)s+=c=='X'?`<path class="st" d="M${sx} ${y}V${YB-6}"/>`:(c=='K'||c=='H')&&n>=1?`<path class="st" d="M${x-4.6} ${y}V${y+28}"/>`:`<path class="st" d="M${sx} ${y}V${e.hh||e.cr?YB-6:YB}"/>`;
  if(dotted)s+=`<circle class="hd" cx="${x+9}" cy="${y}" r="1.6"/>`;
  s+=KK;if(e.ft)s+=`<path class="st" style="stroke-width:1.9" d="M${x-4} 32L${x+4} 40M${x+4} 32L${x-4} 40"/><path class="st" d="M${x-4.6} 36V64"/>`;if(e.kr)s+=`<g class="st0" transform="translate(0 17) translate(${x} 0) scale(.75) translate(${-x} 0)">${restG(x,1)}</g>`;if(e.hh)s+=`<path class="st" style="stroke-width:1.9" d="M${x-4} -8L${x+4} 0M${x+4} -8L${x-4} 0"/>`;
+ if(e.xm)[[1,-8],[2,-4],[4,12],[8,4],[16,8],[32,20]].forEach(([b,yy])=>{if(!(e.xm&b))return;s+=b<4?`<path class="st" style="stroke-width:1.9" d="M${x-4} ${yy-4}L${x+4} ${yy+4}M${x+4} ${yy-4}L${x-4} ${yy+4}"/>`+(b==1?`<path class="st" style="stroke-width:1.4" d="M${x-8} -8H${x+8}"/>`:''):`<ellipse class="${hollow?'hl':'hd'}" cx="${x}" cy="${yy}" rx="5" ry="3.7" transform="rotate(-18 ${x} ${yy})"/>`});
  if(e.a)s+=`<path class="st" d="M${x-4.5} ${YA-3.5}L${x+4.5} ${YA}L${x-4.5} ${YA+3.5}"/>`;
  if(e.g=='z'&&n<4)for(let j=0;j<3;j++){const yy=YB+7+j*5;s+=`<path class="st" d="M${sx-4} ${yy+2.5}L${sx+4} ${yy-2.5}"/>`}
  if(e.g=='f'||e.g=='d'){const gs=e.g=='f'?[x-12]:[x-22,x-12];
@@ -747,7 +748,7 @@ function drawItem(it){const e=it.e,x=it.x,n=it.v.n,dotted=[3,1.5,.75,.375].inclu
  return s+'</g>'}
 const lvl=it=>{const n=it.v.n;return n>=1?0:n>=.5?1:n>=.25?2:3};
 function beams(s,h){let run=[];
- const flush=()=>{const YB=run.some(it=>it.e.hh||it.e.c=='X')?-22:-16;
+ const flush=()=>{const YB=run.some(it=>it.e.hh||it.e.cr||(it.e.xm&3)||it.e.c=='X')?-22:-16;
   if(run.length>=2){const x1=run[0].x+4.6,x2=run[run.length-1].x+4.6;
    h.push(`<rect class="bm" x="${x1}" y="${YB}" width="${x2-x1}" height="3"/>`);
    let i=0;while(i<run.length){if(lvl(run[i])>=2){let j=i;while(j+1<run.length&&lvl(run[j+1])>=2)j++;
@@ -810,7 +811,7 @@ function click(t,l){const v=S.clickVol*[.3,.7,1][l],hi=l==2;if(v<=0)return;
 function hit(t,e,dur){if(e.rest){if(e.kk&&S.voice>0)tone(t,140,.16,S.voice*.84,'sine',45);return}if(Cn&&!Cn._ba){Cn._ba={};Cn.ev.forEach(x=>{if(x.a)Cn._ba[x.bar]=1})}const v=S.voice*(Cn&&Cn._ba[e.bar]?(e.a?1.15:.28):.7);if(v<=0)return;const h=e.c,opp=h=='R'?'L':'R';
  const one=(tt,vv,hh)=>{if(hh=='K')tone(tt,140,.16,vv*1.2,'sine',45);else if(hh=='H'||hh=='X')noise(tt,.06,vv*.8);else tone(tt,NSK?480:hh=='R'?560:hh=='L'?420:480,.09,vv*.8,'triangle')};
  if(e.g=='f')one(t-.035,v*.4,opp);else if(e.g=='d'){one(t-.075,v*.35,opp);one(t-.04,v*.35,opp)}
- if(e.g=='z'){const n=Math.max(2,Math.min(8,Math.round(dur/.03)));for(let i=0;i<n;i++)one(t+i*dur/n,v*(1-i*.5/n),h)}else if(e.cr)noise(t,.45,v*1.1);else if(e.tm)tone(t,[0,330,270,200][e.tm],.14,v*1.1,'sine',[0,250,210,150][e.tm]);else one(t,v,h);if(e.kk)one(t,v,'K');if(e.hh||e.ft)one(t,v,'H')}
+ if(e.g=='z'){const n=Math.max(2,Math.min(8,Math.round(dur/.03)));for(let i=0;i<n;i++)one(t+i*dur/n,v*(1-i*.5/n),h)}else if(e.cr&&h=='X')noise(t,.45,v*1.1);else if(e.tm)tone(t,[0,330,270,200][e.tm],.14,v*1.1,'sine',[0,250,210,150][e.tm]);else one(t,v,h);if(e.cr&&h!='X')noise(t,.45,v*1.1);if(e.kk)one(t,v,'K');if(e.hh||e.ft)one(t,v,'H');if(e.xm){const x=e.xm;if(x&1)noise(t,.45,v*1.1);if(x&2)one(t,v,'H');if(x&4)one(t,v,'R');[8,16,32].forEach((b,i)=>{if(x&b)tone(t,[330,270,200][i],.14,v*1.1,'sine',[250,210,150][i])})}}
 /* ================= 排程（lookahead）：以 tick 為最小單位 ================= */
 let SB=null;function sbar(){if(plan||SB==null||!Cn)return 0;let i=SB;if(Cn.order){i=Cn.order.indexOf(SB);if(i<0)i=0}return i<Cn.nb?i:0}
 let run=0,tm,next,tb=0,barNo=0,patBar=0,loops=0,muted=false,q=[],plan=null,draft=null,Cn,GRID=4,CLK=1,T=4,t0=0,maxBar=0;
@@ -1561,14 +1562,14 @@ function labSrc(w){const G=labG(w),out=[];
  w.b.forEach(bar=>{const mp=new Map();
   bar.forEach((row,r)=>row.forEach((n,bi)=>labBeatLeaves(n).forEach(l=>{if(!l.m)return;const p=bi*G+l.num*(G/l.den),u=G/l.den,e=mp.get(p)||{p,m:0,bi,unit:u};e.m|=LVO[r][0];e.unit=Math.min(e.unit,u);mp.set(p,e)})));
   const ev=[...mp.values()].sort((a,b)=>a.p-b.p);
-  ev.forEach(e=>{let m=e.m;if(m&60){m&=~1;const h=m&4?4:m&8?8:m&16?16:32;m=(m&~60)|h}else if((m&1)&&(m&2))m&=~2;e.m=m});
+  ev.forEach(e=>{let m=e.m;e.xm=0;if(m&60){const h=m&4?4:m&8?8:m&16?16:32;e.xm=m&60&~h;m=(m&~60)|h}else if((m&1)&&(m&2)){e.xm=2;m&=~2}e.m=m});
   const t=[];let cur=0;
   ev.forEach((e,k)=>{if(e.p>cur)t.push('-:'+(e.p-cur));
    const m=e.m,hand=m&4?'r':m&8?'r^':m&16?'r=':m&32?'r%':'';let ch,suf='';
-   if(hand){ch='r';suf=(m&8?'^':m&16?'=':m&32?'%':'')+(m&2?'*':'')}else if(m&1)ch='x',suf='$';else if(m&2)ch='x';else if(m&128)ch='h';else ch='-';
+   if(hand){ch='r';suf=(m&8?'^':m&16?'=':m&32?'%':'')+(m&2?'*':'')+(m&1?'$':'')}else if(m&1)ch='x',suf='$';else if(m&2)ch='x';else if(m&128)ch='h';else ch='-';
    let u=e.unit;
    if(ch!='-'){const nx=ev[k+1],lim=Math.min(nx&&nx.bi==e.bi?nx.p:1e9,(e.bi+1)*G);u=Math.max(lim-e.p,e.unit);u=Math.min(u,lim-e.p);while(u>e.unit&&!val(u/G))u--}
-   if(m&64)suf+='+';if((m&128)&&ch!='h')suf+='~';
+   if(m&64)suf+='+';if((m&128)&&ch!='h')suf+='~';if(e.xm)suf+='&'+e.xm;
    t.push(ch+(u>1?':'+u:'')+suf);cur=e.p+u});
   if(cur<4*G)t.push('-:'+(4*G-cur));
   out.push(t.join(' '))});
@@ -1581,7 +1582,7 @@ function labEnter(){if(!LABP)labApply(0);setPat('lab');labUI()}
 function labPing(bit){try{init();if(S.voice<=0)return;const e=bit==1?{c:'X',cr:1}:bit==2?{c:'X'}:bit==4?{c:'R'}:bit==8?{c:'R',tm:1}:bit==16?{c:'R',tm:2}:bit==32?{c:'R',tm:3}:bit==64?{c:'-',rest:true,kk:1}:{c:'H'};hit(ctx.currentTime,e,.1)}catch(x){}}
 const labAt=(r,bi,path)=>path.reduce((n,j)=>n&&n.k?n.k[j]:null,labW().b[LE][r][bi]);
 const labPath=s=>s===''||s==null?[]:String(s).split('.').map(Number);
-const labConf=bit=>bit&60?(61&~bit):bit==1?62:bit==2?1:0;
+const labConf=bit=>0;
 function labStart(r,bi,path){let num=0,den=1,n=labW().b[LE][r][bi];path.forEach(j=>{num=num*n.n+j;den*=n.n;n=n.k[j]});return{num,den}}
 function labToggle(r,bi,path){const x=labAt(r,bi,path);if(!x||x.k)return;const bit=LVO[r][0];
  if(x.m){x.m=0;labApply(1);return}
@@ -1630,7 +1631,7 @@ ${panel}${LMSG?`<p class=lerr>${esc(LMSG)}</p>`:''}
 <div class=lrow><b>全小節</b>${LGS.map(([v,n])=>`<button type=button class="p${v==same?' on':''}" data-g=${v}>${n}</button>`).join('')}</div>
 <div class=lrow><button type=button class=p data-a=copy>複製此小節</button><button type=button class=p data-a=paste${LABCLIP?'':' disabled'}>貼上</button><button type=button class=p data-a=clr>清空此小節</button><button type=button class=p data-a=rm${w.b.length>1?'':' disabled'}>刪除此小節</button></div>
 <div class=lrow><button type=button class=p data-a=pat>把這個小節的格子劃分套用到全部小節</button></div>
-<p class=hint>預設是「寫音符」：點格子寫入或取消。要細分某一格時，切到「分割格子」，點該列的那一格，再選「分 3」「分 4」…，只有這一格會被切開，其他列不受影響；可以一層一層往下分，「合併」會收回上一層。<br>小鼓／Tom 在同一時間點只能擇一，Crash 與 H.H 也是；大鼓與腳踏可以疊加。點左側樂器名稱可試聽。</p>`}
+<p class=hint>預設是「寫音符」：點格子寫入或取消。要細分某一格時，切到「分割格子」，點該列的那一格，再選「分 3」「分 4」…，只有這一格會被切開，其他列不受影響；可以一層一層往下分，「合併」會收回上一層。<br>每個部件（Crash、H.H、小鼓、T1、T2、FT、大鼓、腳踏）都能獨立輸入，同一時間點可以任意疊加，不會互相取代。點左側樂器名稱可試聽。</p>`}
 $('#lab').addEventListener('click',e=>{const w=labW();
  const c=e.target.closest('button.lc');if(c){LABDEL=0;LMSG='';const r=+c.dataset.r,bi=+c.dataset.b,path=labPath(c.dataset.p);
   if(LMODE=='split'){LS={r,bi,path};labUI();return}

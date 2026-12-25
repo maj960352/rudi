@@ -1,4 +1,4 @@
-const C='drum-v169',F=['./','./index.html','./manifest.json','./icon.svg'],O=['./icon-180.png','./icon-192.png','./icon-512.png'];
+const C='drum-v171',F=['./','./index.html','./manifest.json','./icon.svg'],O=['./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all([c.addAll(F),...O.map(u=>c.add(u).catch(()=>{}))])));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))));self.clients.claim()});
 /* 有網路時一律抓最新版並更新快取，沒網路才用快取（離線可用） */
